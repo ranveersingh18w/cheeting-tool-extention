@@ -1,0 +1,65 @@
+:root {
+  color-scheme:dark;
+  --bg:#16181C; --surface:#1F2228; --line:#2E323A;
+  --text:#ECEDEF; --muted:#9AA0AA; --accent:#5BD68A;
+  font:400 13px/16px system-ui,sans-serif;
+  background:var(--bg); color:var(--text);
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+#status:empty,#shortcutHelp,main:has(#setup:not([hidden])) #destination {display:none}
+body {width:380px;margin:0}
+header,.row,.caption,.presets,.segments {display:flex;align-items:center;gap:8px}
+header,.caption {justify-content:space-between}
+header {height:48px;border-bottom:1px solid var(--line);padding:0 16px}
+header strong {font-size:16px}
+main,#setup,#endpoint,#work,#chat {display:grid;gap:8px}
+main {padding:8px 16px 16px}
+strong,button,legend,#endpoint label,#chat label {font-weight:600}
+button,input,textarea,.segments span {
+  color:inherit;font-family:inherit;font-size:13px;line-height:16px;
+  height:40px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface);min-width:0;padding:0 12px;
+}
+input,textarea {width:100%;font-weight:400}
+input::placeholder,textarea::placeholder,small,p,footer {color:var(--muted);opacity:1}
+small,p,footer {font:inherit;margin:0;overflow-wrap:anywhere}
+button,.segments span {cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled),.segments label:hover span {background:var(--line)}
+button:disabled {opacity:.55;cursor:not-allowed}
+:focus-visible,.segments input:focus-visible+span {outline:2px solid var(--accent);outline-offset:2px}
+#settings {background:none;border:none;color:var(--muted);padding:0 8px;margin-right:-8px;font-weight:400}
+#settings:hover {color:var(--text);text-decoration:underline}
+.presets button {height:24px;padding:0 8px;font-weight:400;color:var(--muted)}
+.presets button:hover {color:var(--text)}
+fieldset {padding:0;border:0;min-width:0;margin:0}
+legend {padding:0;margin-bottom:8px}
+.segments {gap:0;background:var(--surface);border-radius:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.segments label,.segments button {flex:1;position:relative;min-width:0}
+.segments span,.segments button {
+  background:transparent;color:var(--muted);font-weight:400;border-color:transparent;
+  display:grid;place-items:center;padding:0 8px;
+}
+.segments input {position:absolute;opacity:0;margin:0;width:1px;height:1px}
+.segments [aria-pressed=true],.segments input:checked+span {
+  color:var(--accent);border-color:var(--accent);font-weight:600;
+  background:color-mix(in srgb,var(--accent) 9%,var(--surface));
+}
+fieldset:has(#ctrlshifta:checked) #shortcutHelp {display:block;margin-top:8px}
+#save {background:var(--accent);color:var(--bg);border:0;margin-top:8px;width:100%}
+#save:hover:not(:disabled) {filter:brightness(1.08)}
+#status[data-error=true] {border-left:2px solid var(--muted);padding-left:8px;color:var(--text)}
+#status[data-error=true]::before {content:"Error · ";font-weight:600}
+:is(#load,#save,#send,#selection,#capture):disabled {cursor:progress}
+:is(#load,#save,#send,#selection,#capture):disabled::before {
+  content:"";display:inline-block;width:10px;height:10px;margin-right:8px;
+  border:1px solid currentColor;border-top-color:transparent;border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin {to {transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){button:disabled::before{animation:none!important}}
+textarea {display:block;height:96px;resize:vertical;padding:8px;margin-top:8px}
+#load {flex:none}
+#chat button {flex:1}
+article {background:var(--surface);padding:8px;border-radius:8px}
+#answer {white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;margin-top:8px}

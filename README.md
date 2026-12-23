@@ -1,266 +1,52 @@
-# 🤖 MCQ Screenshot AI - Chrome Extension
+# MCQ AI · Hybrid
 
-AI-powered Chrome extension that automatically solves Multiple Choice Questions (MCQs) using screenshot analysis and Google Gemini 2.5 Flash.
+Chrome Manifest V3 extension for sending a single message, selected text or a screenshot to a model you choose. The default endpoint is LM Studio on your computer. No build or Node installation is required to use the extension.
 
-![Extension UI](Screenshots/Full%20Ui.png)
+## Quick start
 
-## ✨ Features
+Download **mcq-ai-hybrid-2.0.0.zip** from the release assets, unzip it, then load the folder in Chrome. The ZIP is an unpacked extension package, not a one-click installer.
 
-- 🎯 **Automatic MCQ Detection** - Analyzes screenshots to identify and solve multiple choice questions
-- 📸 **Flexible Capture Modes**
-  - **Snippet Selection** - Draw a box around specific question area
-  - **Full Screenshot** - Capture entire visible page
-- ⚡ **Multiple Activation Methods**
-  - **Triple Click** - Quick activation with 3 rapid clicks
-  - **Keyboard Shortcut** - Press `Ctrl + Shift + A`
-  - **Manual** - Click extension icon
-- 🧠 **Powered by Google Gemini 2.5 Flash** - Advanced AI model for accurate answer detection
-- 🔍 **OCR Technology** - Extracts text from images using OCR.space API
-- 💾 **Persistent Settings** - Your API key and preferences are saved automatically
-- 🚀 **Fast Performance** - Optimized with OffscreenCanvas for quick processing
+- **Local screenshots** — Start LM Studio with a vision-capable model. Select Custom AI → LM Studio → Load models, choose the exact vision model ID and save. The image goes directly to that model. There is no separate OCR or automatic cloud fallback. The model list alone cannot confirm vision support.
+- **Hosted screenshots** — Select MCQ Cloud → Save. The image and guest ID go to the Vercel upload API. No local model is required.
+- **First capture** — Open a regular web page, click Select region and drag over a non-sensitive test question. Press Escape to cancel.
 
-## 📸 Screenshots
+## Install locally
 
-### Extension Popup
-![Popup Interface](Screenshots/Full%20Ui.png)
+1. Open `chrome://extensions` in Chrome and enable Developer mode.
+2. Choose **Load unpacked** and select the directory containing this manifest.json. Extract the ZIP first if using a release.
+3. Pin MCQ AI and refresh any previously open web pages. After editing code, reload the extension and refresh the page again.
 
-### Snippet Selection
-![Cropping Tool](Screenshots/crop.png)
+## Connect a model
 
-### Answer Detection
-![Answer Display](Screenshots/Ans.png)
+| Provider | Base URL | Setup |
+| --- | --- | --- |
+| LM Studio | http://127.0.0.1:1234/v1 | Load a model and start the local server in Developer. Use the port shown there. |
+| Ollama | http://127.0.0.1:11434/v1 | Start the app or run `ollama serve`. Install a model first, for example `ollama pull llama3.2` for text. |
+| Compatible provider | https://your-host.example/api/v1 | Enter the full API prefix and the provider's bearer token if required. |
+| MCQ Cloud | https://examcracker.vercel.app | Choose MCQ Cloud and save. Guest screenshot uploads only. |
 
-## 🚀 Installation
+1. Choose **Custom AI** and **Settings**. Pick a preset or enter your URL. Bare origins get /v1 automatically. Custom path prefixes are preserved. Only loopback addresses allow plain HTTP.
+2. Enter the optional API key without the Bearer prefix. Click **Load models** to query GET /models. Check the selected ID before saving. If discovery is unavailable, type an exact model ID manually.
+3. Save and try “Reply with hello”. Keep the popup open until the response arrives. Each message starts a separate request. There is no conversation history.
+4. To use page text, highlight it, open the popup and click **Use selection**. Edit the text and click **Send**. Selection alone does not submit it.
 
-### Method 1: Developer Mode (Recommended for Testing)
+Direct mode expects POST /chat/completions with a non-streaming JSON response at choices[0].message.content. Native-only APIs, streaming-only servers, and providers requiring custom authentication headers need an adapter. See [LM Studio compatibility](https://lmstudio.ai/docs/developer/openai-compat) and [Ollama compatibility](https://docs.ollama.com/api/openai-compatibility).
 
-1. **Download the Extension**
-   - Download or clone this repository
-   - Extract the ZIP file if needed
+## Screenshots
 
-2. **Open Chrome Extensions Page**
-   - Open Google Chrome
-   - Navigate to `chrome://extensions/`
-   - OR click Menu (⋮) → More Tools → Extensions
+Choose **Select region** and drag over the question. Escape cancels. **Send visible tab** sends the entire visible tab immediately. Answers appear on the page and may be visible to page scripts. Avoid sensitive pages. Direct mode sends a PNG data URL as image_url and needs a vision model. For text-only models use page selection or type the prompt. No external OCR fallback runs in direct mode.
 
-3. **Enable Developer Mode**
-   - Toggle the **Developer mode** switch in the top-right corner
+The popup always works as the trigger on ordinary HTTP(S) pages. Optional triple click or Ctrl/Command + Shift + A also starts capture without another confirmation. Chrome or a website may reserve the shortcut. Leave extra triggers off if accidental captures are a concern. Browser-internal pages and restricted sites do not support capture through this content script.
 
-4. **Load the Extension**
-   - Click **"Load unpacked"** button
-   - Navigate to the `extention 2` folder
-   - Select the folder and click **"Select Folder"**
+## Data and access
 
-5. **Verify Installation**
-   - The extension should appear in your extensions list
-   - Pin it to your toolbar for easy access (click the puzzle icon 🧩)
+- The extension requests access across sites for page triggers, screenshot capture and user-configured providers. It uses activeTab and scripting for selected text.
+- Local storage holds preferences and a generated guest ID. New API keys are scoped to the saved base URL in Chrome session storage. Re-enter them after a browser restart or extension reload. Changing the URL clears the key field. Old Gemini settings are unused.
+- Choose a local model and loopback URL for offline use. The extension never retries against a different provider. Check your server's own upstream routing before sending private content.
+- MCQ Cloud sends a PNG and guest device ID to POST /api/upload-image. It expects a completed answer. No custom key or password goes to this route. Cloud text chat requires a separate server endpoint.
 
-### Method 2: Manual Installation from CRX (Future)
-*Coming soon - Chrome Web Store submission pending*
+## Troubleshooting and tests
 
-## 🔑 Getting Your Gemini API Key
+If discovery fails, verify the server is running, the port is correct, and browser access is allowed for this extension. Check the [Ollama origin guidance](https://docs.ollama.com/faq) if requests return 403. A successful model list does not verify inference. If text works but images fail, check vision support and image limits.
 
-The extension requires a **free Google Gemini API key** to function.
-
-### Step-by-Step Guide:
-
-1. **Visit Google AI Studio**
-   - Go to [https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-   - Sign in with your Google account
-
-2. **Create API Key**
-   - Click **"Create API Key"** button
-   - Select an existing project or create a new one
-   - Copy the generated API key
-
-3. **Add to Extension**
-   - Open the extension popup
-   - Paste your API key in the **"🔑 API Key"** field
-   - Click **"💾 Save"** button
-   - The key is automatically saved and encrypted in your browser
-   - You only need to do this once!
-
-4. **Verify Setup**
-   - The status badge should change from "Not Set" to "Configured"
-   - Your API key is stored locally and never shared
-
-> **Note**: The Gemini API has a generous free tier with 1,500 requests per day. Perfect for students and casual use!
-
-## 📖 How to Use
-
-### Quick Start
-
-1. **Configure API Key** (First Time Only)
-   - Click the extension icon
-   - Enter your Gemini API key
-   - Click "💾 Save"
-
-2. **Choose Your Preferred Activation Method**
-   - **Triple Click Mode**: Just triple-click anywhere on the page
-   - **Keyboard Mode**: Press `Ctrl + Shift + A`
-   - **Manual Mode**: Click extension icon → "🚀 Start"
-
-3. **Select Question Area**
-   - If using Snippet mode: Click and drag to select the MCQ
-   - If using Full Screen mode: Entire page is captured automatically
-
-4. **Get Your Answer**
-   - The extension will:
-     1. 📸 Capture the screenshot
-     2. 🔍 Extract text using OCR
-     3. 🤖 Analyze with Gemini AI
-     4. ✅ Display the answer on screen
-
-### Detailed Usage
-
-#### Snippet Selection Mode
-1. Activate the extension (triple-click, shortcut, or manually)
-2. Draw a selection box around the question
-3. Release to capture
-4. Wait for AI analysis (~3-4 seconds)
-5. Answer appears as an overlay on the page
-
-![Snippet Mode](Screenshots/crop.png)
-
-#### Full Screenshot Mode
-1. Set capture mode to "Full Screen" in settings
-2. Activate the extension
-3. Entire visible page is analyzed
-4. Answer appears on screen
-
-![Answer Display](Screenshots/Ans.png)
-
-## ⚙️ Settings
-
-### Capture Mode
-- **Snippet** - Select specific area (more accurate for single questions)
-- **Full Screen** - Capture entire page (good for multiple questions)
-
-### Activation Mode
-- **Triple Click** - Fast and convenient (default)
-- **Ctrl + Shift + A** - Keyboard shortcut for power users
-- **Manual** - Extension icon only (no automatic triggers)
-
-### API Configuration
-- **Gemini API Key** - Your personal API key (required)
-- Get your key: [https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-- Stored securely in browser's local storage
-- Never transmitted to third parties
-
-## 🛠️ Technical Details
-
-### Architecture
-```
-User Action (Triple-click/Shortcut/Manual)
-    ↓
-Content Script (Snippet Selection UI)
-    ↓
-Background Service Worker
-    ↓
-Screenshot Capture (Chrome API)
-    ↓
-Image Cropping (OffscreenCanvas)
-    ↓
-OCR Processing (OCR.space API)
-    ↓
-AI Analysis (Google Gemini 2.5 Flash)
-    ↓
-Answer Display (Content Script Injection)
-```
-
-### Technologies Used
-- **Chrome Extension Manifest V3**
-- **Google Gemini 2.5 Flash API** - AI analysis
-- **OCR.space API** - Text extraction
-- **OffscreenCanvas** - Fast image processing
-- **Chrome Storage API** - Secure settings storage
-- **Chrome Scripting API** - Dynamic content injection
-
-### Performance Optimizations
-- ⚡ **OffscreenCanvas** for 3x faster image cropping
-- 🎯 **ImageBitmap** for hardware-accelerated processing
-- 💾 **Lazy loading** of content scripts
-- 🔄 **Async/await** for non-blocking operations
-
-## 🔒 Privacy & Security
-
-- ✅ **No data collection** - All processing happens locally or through your own API keys
-- ✅ **Secure storage** - API keys stored in browser's encrypted local storage
-- ✅ **No tracking** - Extension doesn't send analytics or telemetry
-- ✅ **Open source** - Full code transparency
-- ✅ **Minimal permissions** - Only requests necessary Chrome APIs
-
-## 🐛 Troubleshooting
-
-### "Please refresh the page" Message
-- **Solution**: Refresh the page after installing/updating the extension
-- Content scripts only inject into newly loaded pages
-
-### "API key not configured" Error
-- **Solution**: Open extension popup and enter your Gemini API key
-- Click "💾 Save" to store it
-- Get your key at: [https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-
-### Cropping Not Working
-- **Solution**: Reload the extension in `chrome://extensions/`
-- Click the refresh icon next to the extension
-
-### Triple-Click Not Responding
-- **Solution**: Check activation mode in settings
-- Ensure it's set to "Triple Click"
-- Try clicking slightly slower (within 500ms window)
-
-### OCR Not Detecting Text
-- **Solution**: Try these steps:
-  1. Use higher resolution screenshots
-  2. Ensure text is clearly visible
-  3. Avoid blurry or low-contrast images
-  4. Try Full Screen mode instead of Snippet
-
-## 📋 Requirements
-
-- **Browser**: Google Chrome 88+ or Microsoft Edge 88+
-- **API Key**: Free Google Gemini API key ([Get it here](https://aistudio.google.com/apikey))
-- **Internet**: Active connection for API calls
-
-## 🤝 Contributing
-
-Contributions are welcome! Here's how you can help:
-
-1. **Report bugs** - Open an issue with detailed reproduction steps
-2. **Suggest features** - Share your ideas for improvements
-3. **Submit PRs** - Fork, code, and submit pull requests
-4. **Improve docs** - Help make the README clearer
-
-## 📄 License
-
-MIT License - feel free to use, modify, and distribute
-
-## 🙏 Acknowledgments
-
-- **Google Gemini AI** - Powering the intelligent answer detection
-- **OCR.space** - Providing free OCR API
-- **Chrome Extension Team** - For excellent developer tools
-
-## 📞 Support
-
-Having issues? Here's how to get help:
-
-1. Check the **Troubleshooting** section above
-2. Open an **Issue** on GitHub
-3. Review existing **Closed Issues** for solutions
-
-## 🎓 Educational Use
-
-This extension is designed for:
-- ✅ **Learning assistance** - Understanding problem-solving approaches
-- ✅ **Study verification** - Checking your own answers
-- ✅ **Practice** - Working through example problems
-
-**Please use responsibly and ethically!**
-
----
-
-Made with ❤️ for students and learners worldwide
-
-**Note**: This is an educational project. Always follow your institution's academic integrity policies.
+Run `node --test tests/*` with Node 24 from the repository root. Tests use mocks. To smoke-test manually, send text, try a small region with a vision model, then stop the local server and verify an error appears without a cloud retry.

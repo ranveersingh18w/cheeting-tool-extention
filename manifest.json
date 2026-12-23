@@ -1,12 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "MCQ Screenshot AI",
-  "version": "1.0",
-  "description": "Detect MCQ answers using Gemini AI with screenshot analysis",
+  "name": "MCQ AI · Hybrid",
+  "version": "2.0.0",
+  "description": "Send text or selected screenshots to a compatible model, or screenshots to MCQ AI Cloud.",
   "permissions": [
     "activeTab",
     "scripting",
-    "notifications",
     "storage"
   ],
   "host_permissions": [
@@ -21,12 +20,17 @@
     }
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],

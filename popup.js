@@ -1,202 +1,119 @@
-// Load saved settings and setup event listeners
-document.addEventListener('DOMContentLoaded', async () => {
-  console.log('🟢 Popup script loaded - DOMContentLoaded fired');
-  
-  // Load saved settings
-  const result = await chrome.storage.local.get(['geminiApiKey', 'captureMode', 'activationMode']);
-  console.log('📦 Loaded settings:', result);
-  
-  // Update API status badge
-  const apiStatus = document.getElementById('apiStatus');
-  console.log('🔍 API Status element:', apiStatus);
-  if (result.geminiApiKey) {
-    apiStatus.textContent = 'Configured';
-    apiStatus.className = 'status-badge configured';
-    document.getElementById('apiKeyInput').placeholder = '••••••••••••••••';
-  } else {
-    apiStatus.textContent = 'Not Set';
-    apiStatus.className = 'status-badge missing';
+import { defaults, baseURL, models, ask } from './provider.mjs'
+const $=id=>document.getElementById(id)
+let saved=await chrome.storage.local.get(defaults)
+let mode=saved.mode
+const {auth}=await chrome.storage.session.get('auth')
+$('url').value=saved.url
+$('model').value=saved.model
+$('key').value=auth?.url===saved.url ? auth.key : ''
+$(saved.captureMode).checked=true
+$(saved.activationMode).checked=true
+
+function status(message='',error=false) {
+  $('status').textContent=message
+  $('status').dataset.error=String(error)
+}
+function render(editing) {
+  const direct=mode==='direct'
+  $('direct').setAttribute('aria-pressed',String(direct))
+  $('cloud').setAttribute('aria-pressed',String(!direct))
+  $('settings').textContent=editing?'Back':'Settings'
+  $('settings').setAttribute('aria-expanded',String(editing))
+  $('setup').hidden=!editing
+  $('work').hidden=editing
+  $('endpoint').hidden=!direct
+  $('chat').hidden=!direct
+  $('destination').textContent=direct ? (editing?'OpenAI-compatible · Chat Completions':'Custom AI · '+(new URL(saved.url).hostname))
+    : 'MCQ Cloud · Guest access · Images only'
+  $('capture').textContent=saved.captureMode==='snippet'?'Select region':'Send visible tab'
+  $('hint').textContent=(direct?'Requires a vision model. ':'Sends image and guest ID to MCQ Cloud. ')+
+    (saved.captureMode==='snippet'?'Drag to select. Esc to cancel.':'Includes everything visible in this tab.')
+  status()
+}
+render(mode==='direct' && !saved.model)
+$('settings').onclick=()=>{
+  if(!$('setup').hidden) { location.reload(); return }
+  render(true)
+}
+for(const id of ['direct','cloud']) $(id).onclick=()=>{
+  if(id===mode) return
+  mode=id
+  $('reply').hidden=true
+  render(true)
+  status('Save to switch providers.')
+}
+function changed() {
+  $('key').value=''
+  $('model').value=''
+  $('available').replaceChildren()
+  status()
+}
+$('url').oninput=changed
+for(const [id,port] of [['lm',1234],['ollama',11434]]) $(id).onclick=()=>{
+  $('url').value='http://127.0.0.1:'+port+'/v1'
+  changed()
+}
+function action(id,work) {
+  $(id).onclick=async()=>{
+    $(id).disabled=true
+    status()
+    try { await work() }
+    catch(e) { status(e.message,true) }
+    finally { $(id).disabled=false }
   }
-  
-  // Load saved capture mode
-  const captureMode = result.captureMode || 'fullscreen';
-  if (captureMode === 'fullscreen') {
-    document.getElementById('fullscreenRadio').checked = true;
-    document.getElementById('fullscreenOption').classList.add('selected');
-    document.getElementById('snippetOption').classList.remove('selected');
-  } else {
-    document.getElementById('snippetRadio').checked = true;
-    document.getElementById('snippetOption').classList.add('selected');
-    document.getElementById('fullscreenOption').classList.remove('selected');
+}
+action('load',async()=>{
+  status('Checking model list…')
+  const url=$('url').value
+  const list=await models(url,$('key').value.trim())
+  if(url!==$('url').value) return
+  $('available').replaceChildren(...list.map(id=>new Option(id,id)))
+  if(!list.length) throw Error('No models found. Load one on your server.')
+  if(!$('model').value) $('model').value=list[0]
+  status(list.length+' models found. Choose a vision model for screenshots.')
+})
+action('save',async()=>{
+  const next={...saved,mode,captureMode:$('fullscreen').checked?'fullscreen':'snippet',
+    activationMode:$('tripleclick').checked?'tripleclick':$('ctrlshifta').checked?'ctrlshifta':'manual'}
+  if(mode==='direct') {
+    next.url=baseURL($('url').value)
+    next.model=$('model').value.trim()
+    if(!next.model) throw Error('Enter a model ID or load models.')
+    await chrome.storage.session.set({auth:{url:next.url,key:$('key').value.trim()}})
+    $('url').value=next.url
   }
-
-  // Load saved activation mode
-  const activationMode = result.activationMode || 'tripleclick';
-  document.querySelectorAll('input[name="activationMode"]').forEach(radio => {
-    if (radio.value === activationMode) {
-      radio.checked = true;
-      radio.parentElement.classList.add('selected');
-    } else {
-      radio.parentElement.classList.remove('selected');
-    }
-  });
-
-  // Radio button handlers for capture mode
-  document.getElementById('snippetOption').addEventListener('click', () => {
-    document.getElementById('snippetRadio').checked = true;
-    document.getElementById('snippetOption').classList.add('selected');
-    document.getElementById('fullscreenOption').classList.remove('selected');
-  });
-
-  document.getElementById('fullscreenOption').addEventListener('click', () => {
-    document.getElementById('fullscreenRadio').checked = true;
-    document.getElementById('fullscreenOption').classList.add('selected');
-    document.getElementById('snippetOption').classList.remove('selected');
-  });
-
-  // Radio button handlers for activation mode
-  document.getElementById('tripleClickOption').addEventListener('click', () => {
-    document.getElementById('tripleClickRadio').checked = true;
-    document.querySelectorAll('.activation-group .radio-option').forEach(opt => opt.classList.remove('selected'));
-    document.getElementById('tripleClickOption').classList.add('selected');
-  });
-
-  document.getElementById('ctrlShiftAOption').addEventListener('click', () => {
-    document.getElementById('ctrlShiftARadio').checked = true;
-    document.querySelectorAll('.activation-group .radio-option').forEach(opt => opt.classList.remove('selected'));
-    document.getElementById('ctrlShiftAOption').classList.add('selected');
-  });
-
-  document.getElementById('manualOption').addEventListener('click', () => {
-    document.getElementById('manualRadio').checked = true;
-    document.querySelectorAll('.activation-group .radio-option').forEach(opt => opt.classList.remove('selected'));
-    document.getElementById('manualOption').classList.add('selected');
-  });
-
-  // Save Settings Button
-  const saveSettingsBtn = document.getElementById('saveSettingsBtn');
-  console.log('🔍 Save Settings button:', saveSettingsBtn);
-  
-  if (saveSettingsBtn) {
-    saveSettingsBtn.addEventListener('click', async () => {
-      console.log('🎯 SAVE SETTINGS BUTTON CLICKED!');
-      try {
-        // Save API key if entered
-        const apiKey = document.getElementById('apiKeyInput').value.trim();
-        if (apiKey) {
-          await chrome.storage.local.set({ geminiApiKey: apiKey });
-          apiStatus.textContent = 'Configured';
-          apiStatus.className = 'status-badge configured';
-          document.getElementById('apiKeyInput').value = '';
-          document.getElementById('apiKeyInput').placeholder = '••••••••••••••••';
-        }
-        
-        const captureMode = document.querySelector('input[name="captureMode"]:checked').value;
-        const activationMode = document.querySelector('input[name="activationMode"]:checked').value;
-        console.log('📝 Saving capture mode:', captureMode);
-        console.log('📝 Saving activation mode:', activationMode);
-        
-        await chrome.storage.local.set({ 
-          captureMode: captureMode,
-          activationMode: activationMode
-        });
-        
-        // Notify content scripts of activation mode change
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (tab) {
-          chrome.tabs.sendMessage(tab.id, { 
-            action: 'updateActivationMode',
-            mode: activationMode 
-          }).catch(() => console.log('Tab not ready for message'));
-        }
-        
-        console.log('✅ Settings saved successfully');
-        
-        // Visual feedback
-        const btn = document.getElementById('saveSettingsBtn');
-        const originalHTML = btn.innerHTML;
-        btn.innerHTML = '<span>✅</span><span>Settings Saved!</span>';
-        btn.style.background = '#2a4a2a';
-        
-        setTimeout(() => {
-          btn.innerHTML = originalHTML;
-          btn.style.background = '#00ff00';
-        }, 1500);
-      } catch (error) {
-        console.error('❌ Error saving settings:', error);
-      }
-    });
-    console.log('✅ Save Settings button listener attached');
-  } else {
-    console.error('❌ Save Settings button NOT found!');
-  }
-
-  // Start Detection Now Button
-  const startBtn = document.getElementById('startBtn');
-  console.log('🔍 Start Detection button:', startBtn);
-  
-  if (startBtn) {
-    startBtn.addEventListener('click', async () => {
-      console.log('🎯 START DETECTION BUTTON CLICKED!');
-      const btn = document.getElementById('startBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<span>⏳</span><span>Starting...</span>';
-      
-      try {
-        console.log('📋 Querying active tab...');
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        console.log('✅ Active tab:', tab);
-        
-        const result = await chrome.storage.local.get(['captureMode']);
-        const captureMode = result.captureMode || 'fullscreen';
-        console.log('📸 Capture mode:', captureMode);
-        
-        // First, ensure content script is loaded by injecting it
-        try {
-          await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            files: ['content.js']
-          });
-          console.log('✅ Content script injected');
-        } catch (e) {
-          console.log('Content script already present or injection failed:', e);
-        }
-        
-        // Small delay to ensure script is ready
-        await new Promise(resolve => setTimeout(resolve, 100));
-        
-        if (captureMode === 'fullscreen') {
-          console.log('🖥️ Executing full screen capture...');
-          chrome.runtime.sendMessage({ action: 'captureFullScreen' });
-        } else {
-          console.log('✂️ Triggering snippet capture...');
-          await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            func: () => {
-              if (typeof startSnippetSelection === 'function') {
-                startSnippetSelection();
-              } else {
-                alert('Extension loaded! Please try again.');
-              }
-            }
-          });
-        }
-        
-        console.log('✅ Script triggered, closing popup');
-        window.close();
-      } catch (error) {
-        console.error('❌ Error starting detection:', error);
-        btn.disabled = false;
-        btn.innerHTML = '<span>❌</span><span>Error - Try Again</span>';
-        setTimeout(() => {
-          btn.innerHTML = '<span>🚀</span><span>Start Detection Now</span>';
-        }, 2000);
-      }
-    });
-    console.log('✅ Start Detection button listener attached');
-  } else {
-    console.error('❌ Start Detection button NOT found!');
-  }
-  
-  console.log('🟢 All event listeners setup complete');
-});
+  await chrome.storage.local.set(next)
+  saved=next
+  $('reply').hidden=true
+  render(false)
+  status('Settings saved.')
+})
+async function activeTab() {
+  const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+  if(!tab || !/^https?:/.test(tab.url)) throw Error('Open a regular web page first.')
+  return tab.id
+}
+action('selection',async()=>{
+  const [selection]=await chrome.scripting.executeScript({
+    target:{tabId:await activeTab()},func:()=>window.getSelection().toString()
+  })
+  if(!selection.result) throw Error('Select text on the page first.')
+  $('text').value=selection.result
+})
+action('send',async()=>{
+  const current=saved
+  $('reply').hidden=true
+  status('Waiting for response… Keep this popup open.')
+  const {auth}=await chrome.storage.session.get('auth')
+  const result=await ask(current,auth?.url===current.url?auth.key:'',$('text').value)
+  if(current!==saved || mode!=='direct') return
+  $('answer').textContent=result
+  $('reply').hidden=false
+  status()
+})
+action('capture',async()=>{
+  const id=await activeTab()
+  try { await chrome.tabs.sendMessage(id,{action:'start'}) }
+  catch { throw Error('Refresh the page after installing, then try again.') }
+  window.close()
+})
