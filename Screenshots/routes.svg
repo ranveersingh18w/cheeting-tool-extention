@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 210" width="920" height="210" role="img">
+<title>Custom AI sends text or pictures to your model. MCQ Cloud sends screenshots to the hosted API.</title>
+<style>
+text{font:18px Arial,sans-serif;fill:#ecedef} .mode{font-weight:bold;fill:#5bd68a}
+.flow{stroke:#5bd68a;stroke-dasharray:8 20;animation:move 1.4s linear infinite}
+@keyframes move{to{stroke-dashoffset:-56}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+</style>
+<rect width="920" height="210" rx="16" fill="#16181c"/>
+<path d="M24 105H896" stroke="#2e323a"/>
+<g stroke-width="3" stroke="#414953"><path d="M412 54H542M412 156H542"/><path class="flow" d="M412 54H542M412 156H542"/></g>
+<path d="M542 46l14 8-14 8M542 148l14 8-14 8" fill="#5bd68a"/>
+<text x="32" y="60" class="mode">Custom AI</text><text x="200" y="60">Text or screenshot</text><text x="584" y="60">Your selected model</text>
+<text x="32" y="162" class="mode">MCQ Cloud</text><text x="200" y="162">Screenshot + guest ID</text><text x="584" y="162">Hosted API on Vercel</text>
+</svg>
