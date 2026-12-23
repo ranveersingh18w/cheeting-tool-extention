@@ -1,7 +1,8 @@
 export const cloud = 'https://examcracker.vercel.app'
 export const defaults = {
   mode:'direct', url:'http://127.0.0.1:1234/v1', model:'',
-  captureMode:'snippet', activationMode:'manual'
+  captureMode:'snippet', activationMode:'manual',
+  corner:'top-left', ink:'#5bd68a', letterSize:32, inset:20, seconds:2
 }
 
 export function baseURL(value) {
@@ -68,4 +69,24 @@ export function cropBox(r,w,h) {
       r.x+r.width>r.vw || r.y+r.height>r.vh) throw Error('Invalid selection. Select again.')
   const x=Math.floor(r.x*w/r.vw), y=Math.floor(r.y*h/r.vh)
   return [x,y,Math.ceil((r.x+r.width)*w/r.vw)-x,Math.ceil((r.y+r.height)*h/r.vh)-y]
+}
+
+export const instruction = 'Choose the correct option. Return exactly one letter A, B, C, D or E. No explanation or punctuation.'
+export function optionOnly(value) {
+  const letter = typeof value === 'string' ? value.trim().toUpperCase() : ''
+  return /^[A-E]$/.test(letter) ? letter : ''
+}
+
+export function appearance(values) {
+  const bounded = (key,min,max) => {
+    const n = Number(values[key])
+    return Number.isInteger(n) && n>=min && n<=max ? n : defaults[key]
+  }
+  return {
+    corner:['top-left','top-right','bottom-left','bottom-right'].includes(values.corner) ? values.corner : defaults.corner,
+    ink:/^#[a-f0-9]{6}$/i.test(values.ink) ? values.ink : defaults.ink,
+    letterSize:bounded('letterSize',12,80),
+    inset:bounded('inset',0,100),
+    seconds:bounded('seconds',1,30)
+  }
 }

@@ -1,29 +1,30 @@
 let selecting = false
-let toast
-function show(text) {
-  toast?.remove()
-  const box = document.createElement('div')
-  box.style.cssText = 'all:initial;position:fixed;right:20px;bottom:20px;max-width:min(420px,80vw);max-height:45vh;overflow:auto;background:#1a1a1a;color:white;padding:16px;border-radius:14px;font:15px/1.5 system-ui;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2147483647;box-shadow:0 8px 28px #0003'
-  box.setAttribute('role','status')
-  box.textContent = text
-  const close = document.createElement('button')
-  close.textContent = 'Dismiss'
-  close.style.cssText='display:block;margin-top:8px;color:#00ff00;background:transparent;border:0;cursor:pointer'
-  close.onclick=()=>box.remove()
-  box.append(close)
-  document.documentElement.append(box)
-  toast=box
-}
+let pending = false
+let letter
 
 async function capture(rect) {
-  toast?.remove()
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-  const timer = setTimeout(()=>show('Processing image…'),600)
+  if (pending) return
+  pending = true
+  letter?.remove()
   try {
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     const result = await chrome.runtime.sendMessage({action:'capture',rect})
-    show(result.error || result.answer)
-  } catch { show('Request interrupted. Reload this page and retry.') }
-  finally { clearTimeout(timer) }
+    if (typeof result?.answer !== 'string' || !/^[A-E]$/.test(result.answer)) return
+    const {corner,ink,letterSize,inset,seconds} = result.style
+    const [vertical,horizontal] = corner.split('-')
+    const node = document.createElement('span')
+    node.style.cssText = 'all:initial;position:fixed;z-index:2147483647;pointer-events:none;user-select:none'
+    node.style[vertical] = inset+'px'
+    node.style[horizontal] = inset+'px'
+    node.style.color = ink
+    node.style.font = '600 '+letterSize+'px/1 system-ui'
+    node.textContent = result.answer
+    document.documentElement.append(node)
+    letter = node
+    setTimeout(()=>node.remove(),seconds*1000)
+  } catch {
+    // Failed captures never render a message on the page.
+  } finally { pending = false }
 }
 
 function selectArea() {
@@ -66,8 +67,8 @@ function selectArea() {
 
 async function start(trigger) {
   const s=await chrome.storage.local.get({activationMode:'manual',captureMode:'snippet'})
-  if(selecting || (trigger!=='manual' && s.activationMode!==trigger)) return
-  toast?.remove()
+  if(pending || selecting || (trigger!=='manual' && s.activationMode!==trigger)) return
+  letter?.remove()
   if(s.captureMode==='fullscreen') capture(null)
   else selectArea()
 }

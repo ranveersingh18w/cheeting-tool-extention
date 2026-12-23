@@ -1,4 +1,4 @@
-import { defaults, baseURL, ask, upload, cropBox } from './provider.mjs'
+import { defaults, baseURL, ask, upload, cropBox, instruction, optionOnly, appearance } from './provider.mjs'
 
 let busy = false
 async function capture(tab, rect) {
@@ -30,18 +30,18 @@ async function capture(tab, rect) {
       guestId = crypto.randomUUID()
       await chrome.storage.local.set({guestId})
     }
-    return upload(await (await fetch(image)).blob(),guestId)
+    return {answer:optionOnly(await upload(await (await fetch(image)).blob(),guestId)),style:appearance(s)}
   }
   const {auth} = await chrome.storage.session.get('auth')
-  return ask(s,auth?.url === baseURL(s.url) ? auth.key : '',
-    'Read the question in this screenshot and explain the answer briefly.',image)
+  const answer = await ask(s,auth?.url === baseURL(s.url) ? auth.key : '',instruction,image)
+  return {answer:optionOnly(answer),style:appearance(s)}
 }
 
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
   if (!sender.tab || msg.action !== 'capture') return
-  if (busy) { respond({error:'Already processing a capture.'}); return }
+  if (busy) { respond({answer:''}); return }
   busy=true
-  capture(sender.tab,msg.rect).then(answer=>respond({answer}),e=>respond({error:e.message}))
+  capture(sender.tab,msg.rect).then(respond,()=>respond({answer:''}))
     .finally(()=>{busy=false})
   return true
 })

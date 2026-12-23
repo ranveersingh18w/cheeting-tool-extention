@@ -19,17 +19,17 @@ test('capture dispatches to one endpoint per mode and never falls back',async t=
     calls.push(url)
     if(calls.length===1){
       assert.equal(JSON.parse(opts.body).messages[0].content[1].image_url.url,image)
-      return Response.json({choices:[{message:{content:'local'}}]})
+      return Response.json({choices:[{message:{content:'b'}}]})
     }
     if(calls.length===2) return new Response(null,{status:400})
     assert.equal(opts.body.get('deviceId'),'test')
-    return Response.json({success:true,answer:'cloud'})
+    return Response.json({success:true,answer:'E'})
   })
   await import('../background.js')
   const capture=()=>new Promise(resolve=>listener({action:'capture'},{tab},v=>setImmediate(resolve,v)))
-  assert.equal((await capture()).answer,'local')
-  assert.match((await capture()).error,/400/)
+  assert.equal((await capture()).answer,'B')
+  assert.equal((await capture()).answer,'')
   settings.mode='cloud'
-  assert.equal((await capture()).answer,'cloud')
+  assert.equal((await capture()).answer,'E')
   assert.deepEqual(calls,[defaults.url+'/chat/completions',defaults.url+'/chat/completions',cloud+'/api/upload-image'])
 })

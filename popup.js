@@ -1,4 +1,4 @@
-import { defaults, baseURL, models, ask } from './provider.mjs'
+import { defaults, baseURL, models, ask, appearance, instruction, optionOnly } from './provider.mjs'
 const $=id=>document.getElementById(id)
 let saved=await chrome.storage.local.get(defaults)
 let mode=saved.mode
@@ -8,6 +8,22 @@ $('model').value=saved.model
 $('key').value=auth?.url===saved.url ? auth.key : ''
 $(saved.captureMode).checked=true
 $(saved.activationMode).checked=true
+
+const controls = Object.keys(appearance(saved))
+function displayValues() {
+  return appearance(Object.fromEntries(controls.map(id=>[id,$(id).value])))
+}
+function preview() {
+  const {corner,ink,letterSize,inset}=displayValues()
+  const [v,h]=corner.split('-')
+  $('sample').style.cssText='align-items:'+(v==='top'?'start':'end')+';justify-content:'+(h==='left'?'start':'end')+';padding:'+inset/4+'px'
+  $('example').style.cssText='color:'+ink+';font:600 '+letterSize+'px/1 system-ui'
+}
+for (const id of controls) {
+  $(id).value=appearance(saved)[id]
+  $(id).oninput=preview
+}
+preview()
 
 function status(message='',error=false) {
   $('status').textContent=message
@@ -58,7 +74,7 @@ function action(id,work) {
     $(id).disabled=true
     status()
     try { await work() }
-    catch(e) { status(e.message,true) }
+    catch { status() }
     finally { $(id).disabled=false }
   }
 }
@@ -73,7 +89,10 @@ action('load',async()=>{
   status(list.length+' models found. Choose a vision model for screenshots.')
 })
 action('save',async()=>{
-  const next={...saved,mode,captureMode:$('fullscreen').checked?'fullscreen':'snippet',
+  for (const id of ['letterSize','inset','seconds']) {
+    if(!$(id).value || !$(id).reportValidity()) return
+  }
+  const next={...saved,...displayValues(),mode,captureMode:$('fullscreen').checked?'fullscreen':'snippet',
     activationMode:$('tripleclick').checked?'tripleclick':$('ctrlshifta').checked?'ctrlshifta':'manual'}
   if(mode==='direct') {
     next.url=baseURL($('url').value)
@@ -105,10 +124,12 @@ action('send',async()=>{
   $('reply').hidden=true
   status('Waiting for response… Keep this popup open.')
   const {auth}=await chrome.storage.session.get('auth')
-  const result=await ask(current,auth?.url===current.url?auth.key:'',$('text').value)
+  const question=$('text').value.trim()
+  if(!question) { status(); return }
+  const result=optionOnly(await ask(current,auth?.url===current.url?auth.key:'',instruction+'\n'+question))
   if(current!==saved || mode!=='direct') return
   $('answer').textContent=result
-  $('reply').hidden=false
+  $('reply').hidden=!result
   status()
 })
 action('capture',async()=>{

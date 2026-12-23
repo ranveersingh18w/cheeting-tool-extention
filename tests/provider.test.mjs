@@ -58,3 +58,12 @@ test('embedding-only servers do not supply a default chat model',async t=>{
   mock(t,{data:[{id:'text-embedding-nomic-embed-text-v1.5'}]})
   await assert.rejects(models(defaults.url,''),/Only embedding/)
 })
+
+test('accept only a single option, never explanations, errors or multiple choices',async()=>{
+  const {optionOnly,appearance}=await import('../provider.mjs')
+  for(const letter of 'ABCDE') assert.equal(optionOnly(' '+letter.toLowerCase()+' '),letter)
+  for(const input of ['F','A/B','Error','Answer: B','C. explanation','A\nD','',null,{},['A']]) assert.equal(optionOnly(input),'')
+  assert.deepEqual(appearance({corner:'bottom-right',ink:'#123456',letterSize:28,inset:8,seconds:5}),
+    {corner:'bottom-right',ink:'#123456',letterSize:28,inset:8,seconds:5})
+  assert.deepEqual(appearance({corner:'invalid',ink:'red;',letterSize:900,inset:-5,seconds:-3}),appearance(defaults))
+})
